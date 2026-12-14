@@ -1,11 +1,13 @@
 package io.github.some_example_name;
 
 public class Almacen {
+    //los tiempos randoms no se como hacerlos
     private static final int MAX_PAQUETES = 5;
     private int paquetesAlmacenados;
 
     public synchronized void almacenar() throws InterruptedException {
         //Control de produccion
+
         while(paquetesAlmacenados>=MAX_PAQUETES) {
             wait();
         }

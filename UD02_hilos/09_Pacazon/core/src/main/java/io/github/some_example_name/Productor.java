@@ -3,9 +3,11 @@ package io.github.some_example_name;
 public class Productor implements Runnable {
 
     private final Almacen almacen;
+    private final int tiempo;
 
-    public Productor(Almacen almacen) {
+    public Productor(Almacen almacen, int tiempo) {
         this.almacen = almacen;
+        this.tiempo=tiempo;
     }
 
     @Override

@@ -9,10 +9,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Queue;
+import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
@@ -98,9 +95,12 @@ public class Main extends ApplicationAdapter {
         // crearPaquete();
 
         // PRODUCTOR-CONSUMIDOR
+        Random r= new Random();
+        int tiempoAm= r.nextInt(200);
+        int tiempo= r.nextInt(300);
         almacen= new Almacen();
-        hiloProductor= new Thread(new Productor(almacen), "productor");
-        hiloProductorAm= new Thread(new Productor(almacen), "productor amarillo");
+        hiloProductor= new Thread(new Productor(almacen,tiempo), "productor");
+        hiloProductorAm= new Thread(new Productor(almacen,tiempoAm), "productor amarillo");
         hiloLogistica= new Thread(new Logistica(almacen, avisoPaquetes,avisoPaquetesAm), "logistica");
 
         //arrancamos los hilos
