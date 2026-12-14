@@ -26,6 +26,7 @@ public class Main extends ApplicationAdapter {
 
     // Paquete
     private Texture paqueteImg;
+    private Texture paqueteAmImg;
     private final List<Sprite> paquetes = new ArrayList<>();
 
     // Gravedad del paquete
@@ -35,11 +36,18 @@ public class Main extends ApplicationAdapter {
     private final Texture[] almacenImagenes = new Texture[6];
     private Sprite almacenSprite;
 
+    //Vida
+    private final Texture[] vidaImagen = new Texture[4];
+    private Sprite vidaSprite;
+    private int vida=3;
+
     //produccoin y logistica y almacenaje
     Almacen almacen;
     private Thread hiloProductor;
     private Thread hiloLogistica;
+    private Thread hiloProductorAm;
     private final Queue<Boolean> avisoPaquetes= new ConcurrentLinkedQueue<>();
+    private final Queue<Boolean> avisoPaquetesAm= new ConcurrentLinkedQueue<>();
 
     @Override
     public void create() {
@@ -57,6 +65,7 @@ public class Main extends ApplicationAdapter {
 
         // PAQUETE
         paqueteImg = new Texture("paquete.png");
+        paqueteAmImg = new Texture("paqueteAm.png");
 
         // BARRA DE PAQUETES
         // Cargamos una sola vez las imágenes de los estados de 0 a 5.
@@ -71,6 +80,19 @@ public class Main extends ApplicationAdapter {
             160f * almacenImagenes[0].getHeight() / almacenImagenes[0].getWidth()
         );
 
+        //vida
+        for (int i = 0; i < vidaImagen.length; i++) {
+            vidaImagen[i] = new Texture(
+                "estadovida/vida-" + i + ".png"
+            );
+        }
+        vidaSprite = new Sprite(vidaImagen[vida]);
+        vidaSprite.setSize(
+            100f,
+            100f * vidaImagen[vida].getHeight() / vidaImagen[vida].getWidth()
+        );
+        vidaSprite.setPosition(10, 550);
+
         // Codigo a borrar
         // Probamos a lanzar un paquete
         // crearPaquete();
@@ -78,10 +100,12 @@ public class Main extends ApplicationAdapter {
         // PRODUCTOR-CONSUMIDOR
         almacen= new Almacen();
         hiloProductor= new Thread(new Productor(almacen), "productor");
-        hiloLogistica= new Thread(new Logistica(almacen, avisoPaquetes), "logistica");
+        hiloProductorAm= new Thread(new Productor(almacen), "productor amarillo");
+        hiloLogistica= new Thread(new Logistica(almacen, avisoPaquetes,avisoPaquetesAm), "logistica");
 
         //arrancamos los hilos
         hiloProductor.start();
+        hiloProductorAm.start();
         hiloLogistica.start();
 
     }
@@ -94,6 +118,9 @@ public class Main extends ApplicationAdapter {
         //cuando logistica avisa de paquete lo lanza
         while (avisoPaquetes.poll()!= null) {
             crearPaquete();
+        }
+        while (avisoPaquetesAm.poll()!= null) {
+            crearPaqueteAm();
         }
 
         //Velocidad de la camioneta
@@ -125,14 +152,29 @@ public class Main extends ApplicationAdapter {
             Sprite paquete = iterador.next();
             paquete.translateY(GRAVEDAD*delta);
 
-            // Si el paquete toca suelo lo eliminamos
+            if(vida<=0) {
+                hiloProductor.interrupt();
+                hiloLogistica.interrupt();
+                dispose();
+
+            }
+
+            // Si el paquete toca suelo lo eliminamos y quitamos vida
             if (paquete.getY() < 0f) {
                 iterador.remove();
+                vida= vida-1;
+                vidaSprite = new Sprite(vidaImagen[vida]);
+                vidaSprite.setSize(
+                    100f,
+                    100f * vidaImagen[vida].getHeight() / vidaImagen[vida].getWidth()
+                );
+                vidaSprite.setPosition(10, 550);
             }
             // Si el paquete toca la camioneta lo eliminamos
             if (camionetaSprite.getBoundingRectangle()
                 .overlaps(paquete.getBoundingRectangle())) {
                 iterador.remove();
+
             }
         }
 
@@ -141,6 +183,7 @@ public class Main extends ApplicationAdapter {
         //REPINTA EN CADA FRAME
         batch.begin();
         almacenSprite.draw(batch);
+        vidaSprite.draw(batch);
         camionetaSprite.draw(batch);
         for(Sprite paquete:paquetes){
             paquete.draw(batch);
@@ -157,6 +200,17 @@ public class Main extends ApplicationAdapter {
         for (Texture imagen : almacenImagenes) {
             imagen.dispose();
         }
+    }
+
+    public void crearPaqueteAm(){
+        Sprite paquete = new Sprite(paqueteAmImg);
+        paquete.setSize(48, 48);
+        float limiteX = Math.max(0f, Gdx.graphics.getWidth() - paquete.getWidth());
+        paquete.setPosition(
+            MathUtils.random(limiteX),
+            Math.max(0f, Gdx.graphics.getHeight() - paquete.getHeight())
+        );
+        paquetes.add(paquete);
     }
 
     public void crearPaquete(){
